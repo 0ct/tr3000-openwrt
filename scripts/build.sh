@@ -33,12 +33,13 @@ cd "${openwrt_dir}"
 ./scripts/feeds update -a
 ./scripts/feeds install -d y -p luci luci luci-compat
 ./scripts/feeds install -d y -p istore luci-app-store
+./scripts/feeds install -d y -p packages xz-utils
 cp "${repo_root}/config/seed.config" .config
 make defconfig
 make diffconfig > "${out_dir}/diffconfig"
 cp .config "${out_dir}/final.config"
-grep -E '^(CONFIG_PACKAGE_(luci|luci-app-store|luci-compat|luci-i18n-base-zh-cn|luci-theme-maofan)|# CONFIG_PACKAGE_(luci|luci-app-store|luci-compat|luci-i18n-base-zh-cn|luci-theme-maofan))' .config > "${out_dir}/package-selection.txt" || true
-for package in luci-app-store luci-compat luci-i18n-base-zh-cn luci-theme-maofan; do
+grep -E '^(CONFIG_PACKAGE_(luci|luci-app-store|luci-compat|luci-i18n-base-zh-cn|luci-theme-maofan|xz-utils)|# CONFIG_PACKAGE_(luci|luci-app-store|luci-compat|luci-i18n-base-zh-cn|luci-theme-maofan|xz-utils))' .config > "${out_dir}/package-selection.txt" || true
+for package in luci-app-store luci-compat luci-i18n-base-zh-cn luci-theme-maofan xz-utils; do
 	grep -qx "CONFIG_PACKAGE_${package}=y" .config || {
 		echo "Required package missing from final config: ${package}" >&2
 		cat "${out_dir}/package-selection.txt" >&2
@@ -46,6 +47,10 @@ for package in luci-app-store luci-compat luci-i18n-base-zh-cn luci-theme-maofan
 		exit 1
 	}
 done
+grep -qx 'CONFIG_LUCI_LANG_zh-cn=y' .config || {
+	echo 'Simplified Chinese LuCI language selection missing from final config' >&2
+	exit 1
+}
 make download -j"${DOWNLOAD_JOBS:-8}"
 make -j"${BUILD_JOBS:-$(nproc)}" V=s 2>&1 | tee "${out_dir}/build.log"
 
