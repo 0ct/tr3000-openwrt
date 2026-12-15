@@ -4,7 +4,7 @@
 
 本项目目标为 Cudy TR3000 v1 256MB，设备树 compatible 为 `cudy,tr3000-256mb-v1`，不是标准 64MB `cudy,tr3000-v1`，也不是 `cudy,tr3000-v1-ubootmod`。
 
-OpenWrt `v25.12.6` 上游定义如下：
+OpenWrt `v25.12.6`（commit `64900e756efa667774214f9c6b17c113222e01f7`）上游定义如下：
 
 - Target 为 `mediatek/filogic`。
 - 设备配置名为 `cudy_tr3000-256mb-v1`。

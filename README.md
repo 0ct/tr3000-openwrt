@@ -11,7 +11,7 @@
 
 ## 当前基线
 
-- 官方 OpenWrt 正式版：`v25.12.6`。
+- 官方 OpenWrt 正式版：`v25.12.6`，commit `64900e756efa667774214f9c6b17c113222e01f7`。
 - 目标：MediaTek Filogic，设备配置名 `cudy_tr3000-256mb-v1`。
 - 上游设备标识：`cudy,tr3000-256mb-v1`。
 - 上游镜像大小限制：235520 KiB。
