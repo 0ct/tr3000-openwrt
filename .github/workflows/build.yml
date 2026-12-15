@@ -1,0 +1,90 @@
+name: Scheduled OpenWrt build
+on:
+  schedule:
+    - cron: '17 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      openwrt_release:
+        description: Official OpenWrt release tag. Empty selects the latest stable release.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-firmware-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    outputs:
+      release_tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - name: Check out build configuration
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Resolve official stable OpenWrt release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_RELEASE: ${{ inputs.openwrt_release }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${REQUESTED_RELEASE}" ]]; then
+            release="${REQUESTED_RELEASE}"
+          else
+            release="$(gh api repos/openwrt/openwrt/releases/latest --jq .tag_name)"
+          fi
+          [[ "${release}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "tag=${release}" >> "${GITHUB_OUTPUT}"
+          echo "Using official stable OpenWrt ${release}"
+      - name: Prepare build disk space
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL /opt/ghc
+          df -h /
+      - name: Build firmware
+        env:
+          OPENWRT_RELEASE: ${{ steps.release.outputs.tag }}
+          BUILD_JOBS: '4'
+          DOWNLOAD_JOBS: '8'
+        run: bash scripts/build.sh "${RUNNER_TEMP}/tr3000-build" out
+      - name: Upload build results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tr3000-build-${{ steps.release.outputs.tag || 'unresolved' }}-${{ github.run_id }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 30
+
+  publish:
+    if: needs.build.result == 'success'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download build results
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: tr3000-build-${{ needs.build.outputs.release_tag }}-${{ github.run_id }}
+          path: out/
+      - name: Publish dated prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENWRT_RELEASE: ${{ needs.build.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          (cd out && shasum -a 256 -c SHA256SUMS)
+          tag="nightly-${OPENWRT_RELEASE}-$(date -u +%Y%m%d)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "${tag}" out/*.bin out/SHA256SUMS out/manifest.txt \
+            out/config.buildinfo out/version.buildinfo out/feeds.buildinfo \
+            out/final.config out/diffconfig out/image-contents.txt out/image-control.txt \
+            --prerelease \
+            --title "TR3000 256MB nightly ${OPENWRT_RELEASE}" \
+            --notes-file out/manifest.txt

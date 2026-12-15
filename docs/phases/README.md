@@ -14,33 +14,33 @@
 | ID | 原子任务 | 依赖 | 并行建议 | 验收证据 | 状态 |
 |---|---|---|---|---|---|
 | P1-T1 | 记录官方 OpenWrt 目标、DTS、镜像大小、设备包和分区定义 | P0-T1 | 可与 P1-T2 并行 | 上游 commit、源码路径、核对记录 | done |
-| P1-T2 | 从实机采集 board、compatible、MTD、UBI、内存和启动日志 | P0-T1 | 可与 P1-T1 并行 | 脱敏设备报告和串口日志 | todo |
+| P1-T2 | 从实机采集 board、compatible、MTD、UBI、内存和启动日志 | P0-T1 | 可与 P1-T1 并行 | 脱敏设备报告和串口日志 | blocked |
 | P1-T3 | 确认实机与目标一致并备份设备唯一数据 | P1-T1, P1-T2 | 需串行完成 | 型号对应证据、备份清单 | todo |
 
 ## Phase 2 — 最小构建配置
 
 | ID | 原子任务 | 依赖 | 并行建议 | 验收证据 | 状态 |
 |---|---|---|---|---|---|
-| P2-T1 | 固定官方 OpenWrt 正式版本和构建环境 | P1-T1 | 可与 P2-T2 并行 | OpenWrt tag/commit、环境定义 | todo |
-| P2-T2 | 创建仅针对 TR3000 256MB 的最小配置 | P1-T1 | 可与 P2-T1 并行 | .config、diffconfig、目标检查 | todo |
+| P2-T1 | 固定官方 OpenWrt 正式版本和构建环境 | P1-T1 | 可与 P2-T2 并行 | OpenWrt tag/commit、环境定义 | done |
+| P2-T2 | 创建仅针对 TR3000 256MB 的最小配置 | P1-T1 | 可与 P2-T1 并行 | .config、diffconfig、目标检查 | doing |
 | P2-T3 | 生成上游 sysupgrade 镜像并验证元数据、格式和大小 | P2-T1, P2-T2 | 需串行完成 | 构建日志、镜像检查、SHA256 | todo |
 
 ## Phase 3 — 明确要求的软件集成
 
 | ID | 原子任务 | 依赖 | 并行建议 | 验收证据 | 状态 |
 |---|---|---|---|---|---|
-| P3-T1 | 固定兼容的 iStore feed，并解析 luci-app-store 依赖闭包 | P2-T1 | 可与 P3-T2、P3-T3 并行 | feed commit、包依赖清单、许可证 | todo |
-| P3-T2 | 固定 Maofan 源码版本并仅集成 luci-theme-maofan | P2-T1 | 可与 P3-T1、P3-T3 并行 | 源码 commit、包清单、主题配置验证 | todo |
-| P3-T3 | 集成 LuCI 简体中文语言包并设为首次启动默认语言 | P2-T1 | 可与 P3-T1、P3-T2 并行 | 配置差异、LuCI 首启验证 | todo |
+| P3-T1 | 固定兼容的 iStore feed，并解析 luci-app-store 依赖闭包 | P2-T1 | 可与 P3-T2、P3-T3 并行 | feed commit、包依赖清单、许可证 | doing |
+| P3-T2 | 固定 Maofan 源码版本并仅集成 luci-theme-maofan | P2-T1 | 可与 P3-T1、P3-T3 并行 | 源码 commit、包清单、主题配置验证 | doing |
+| P3-T3 | 集成 LuCI 简体中文语言包并设为首次启动默认语言 | P2-T1 | 可与 P3-T1、P3-T2 并行 | 配置差异、LuCI 首启验证 | doing |
 | P3-T4 | 整合软件配置并检查依赖、镜像大小和升级包元数据 | P3-T1, P3-T2, P3-T3 | 需串行完成 | 完整构建和镜像检查报告 | todo |
 
 ## Phase 4 — 可重复构建与持续集成
 
 | ID | 原子任务 | 依赖 | 并行建议 | 验收证据 | 状态 |
 |---|---|---|---|---|---|
-| P4-T1 | 编写从干净环境获取固定上游并构建的脚本 | P3-T4 | 可与 P4-T2 并行 | 干净构建日志 | todo |
+| P4-T1 | 编写从干净环境获取固定上游并构建的脚本 | P3-T4 | 可与 P4-T2 并行 | 干净构建日志 | doing |
 | P4-T2 | 输出源码、feeds、配置、软件包和 SHA256 清单 | P3-T4 | 可与 P4-T1 并行 | 产物清单及校验结果 | todo |
-| P4-T3 | 配置 GitHub Actions 构建、镜像大小门禁和产物归档 | P4-T1, P4-T2 | 需串行完成 | Actions 运行记录和产物 | todo |
+| P4-T3 | 配置 GitHub Actions 构建、镜像大小门禁和产物归档 | P4-T1, P4-T2 | 需串行完成 | Actions 运行记录和产物 | doing |
 
 ## Phase 5 — 实机验收
 

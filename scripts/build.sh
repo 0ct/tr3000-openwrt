@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+work_root="${1:-${RUNNER_TEMP:-/tmp}/tr3000-build}"
+out_dir="${2:-${repo_root}/out}"
+OPENWRT_RELEASE="${OPENWRT_RELEASE:-$(sed -n 's/^OPENWRT_RELEASE=//p' "${repo_root}/versions.env")}"
+ISTORE_COMMIT="$(sed -n 's/^ISTORE_COMMIT=//p' "${repo_root}/versions.env")"
+MAOFAN_COMMIT="$(sed -n 's/^MAOFAN_COMMIT=//p' "${repo_root}/versions.env")"
+
+openwrt_dir="${work_root}/openwrt"
+maofan_dir="${work_root}/luci-theme-maofan"
+mkdir -p "${work_root}" "${out_dir}"
+rm -rf "${openwrt_dir}" "${maofan_dir}"
+
+git clone --depth 1 --branch "${OPENWRT_RELEASE}" https://github.com/openwrt/openwrt.git "${openwrt_dir}"
+openwrt_commit="$(git -C "${openwrt_dir}" rev-parse HEAD)"
+git clone --filter=blob:none https://github.com/huladabang/luci-theme-maofan.git "${maofan_dir}"
+git -C "${maofan_dir}" checkout --detach "${MAOFAN_COMMIT}"
+
+printf 'src-git istore https://github.com/linkease/istore.git^%s\n' "${ISTORE_COMMIT}" >> "${openwrt_dir}/feeds.conf.default"
+mkdir -p "${openwrt_dir}/package/maofan"
+cp -a "${maofan_dir}/packages/luci-theme-maofan" "${openwrt_dir}/package/maofan/"
+install -D -m 0755 "${repo_root}/files/etc/uci-defaults/99-tr3000-luci-defaults" \
+	"${openwrt_dir}/files/etc/uci-defaults/99-tr3000-luci-defaults"
+
+cd "${openwrt_dir}"
+./scripts/feeds update -a
+./scripts/feeds install -a
+cp "${repo_root}/config/seed.config" .config
+make defconfig
+make diffconfig > "${out_dir}/diffconfig"
+for package in luci-app-store luci-i18n-store-zh-cn luci-compat luci-i18n-base-zh-cn luci-theme-maofan; do
+	grep -qx "CONFIG_PACKAGE_${package}=y" .config || {
+		echo "Required package missing from final config: ${package}" >&2
+		exit 1
+	}
+done
+make download -j"${DOWNLOAD_JOBS:-8}"
+make -j"${BUILD_JOBS:-$(nproc)}" V=s 2>&1 | tee "${out_dir}/build.log"
+
+mapfile -t images < <(find bin/targets/mediatek/filogic -maxdepth 1 -type f -name '*cudy_tr3000-256mb-v1*sysupgrade.bin' -print)
+if [[ "${#images[@]}" -ne 1 ]]; then
+	printf 'Expected one TR3000 256MB sysupgrade image, found %s\n' "${#images[@]}" >&2
+	exit 1
+fi
+
+image="${images[0]}"
+tar -tf "${image}" > "${out_dir}/image-contents.txt"
+grep -q '/CONTROL$' "${out_dir}/image-contents.txt"
+grep -q '/kernel$' "${out_dir}/image-contents.txt"
+grep -q '/root$' "${out_dir}/image-contents.txt"
+control_entry="$(grep '/CONTROL$' "${out_dir}/image-contents.txt")"
+tar -xOf "${image}" "${control_entry}" > "${out_dir}/image-control.txt"
+grep -qx 'BOARD=cudy_tr3000-256mb-v1' "${out_dir}/image-control.txt"
+cp "${image}" "${out_dir}/"
+cp bin/targets/mediatek/filogic/config.buildinfo "${out_dir}/"
+cp bin/targets/mediatek/filogic/version.buildinfo "${out_dir}/"
+cp bin/targets/mediatek/filogic/feeds.buildinfo "${out_dir}/"
+cp .config "${out_dir}/final.config"
+
+{
+	printf 'openwrt_release=%s\n' "${OPENWRT_RELEASE}"
+	printf 'openwrt_commit=%s\n' "${openwrt_commit}"
+	printf 'istore_commit=%s\n' "${ISTORE_COMMIT}"
+	printf 'maofan_commit=%s\n' "${MAOFAN_COMMIT}"
+	printf 'target=mediatek/filogic/cudy_tr3000-256mb-v1\n'
+	printf 'device_compat=cudy,tr3000-256mb-v1\n'
+	printf 'image=%s\n' "$(basename "${image}")"
+	printf 'built_at_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+	if [[ -n "${GITHUB_RUN_ID:-}" ]]; then
+		printf 'github_run_id=%s\n' "${GITHUB_RUN_ID}"
+		printf 'github_run_attempt=%s\n' "${GITHUB_RUN_ATTEMPT}"
+		printf 'github_run_url=%s/actions/runs/%s\n' "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" "${GITHUB_RUN_ID}"
+	fi
+} > "${out_dir}/manifest.txt"
+
+(cd "${out_dir}" && shasum -a 256 ./*.bin > SHA256SUMS)

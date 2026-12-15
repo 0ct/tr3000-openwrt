@@ -33,6 +33,10 @@ OpenWrt 上游源码在构建时获取，不作为本仓库的嵌套源码副本
 
 刷机前须确认当前设备身份与该目标一致，并备份设备唯一数据。Phase、原子任务、依赖关系和并行建议见 [Phase 任务拆分](docs/phases/README.md)。设备事实和上游参考见 [设备说明](docs/device.md)。发布步骤见 [同步与发布](docs/release-process.md)。
 
+GitHub Actions 每周日 03:17 UTC 检查 OpenWrt 官方最新稳定正式版并打包。每次成功构建会发布一个带日期、run ID 和完整来源清单的 GitHub prerelease。也可通过 Actions 手动指定官方正式版 tag。镜像发布以 sysupgrade.bin 为主，同时附上配置、构建信息、来源版本和 SHA256。实机兼容性仍需通过 sysupgrade -T 验证后再刷写。
+
+构建与默认界面配置位于 config/、files/、scripts/、versions.env 和 .github/workflows/。公开仓库不保存路由器密码或部署私钥。
+
 ## 参考来源
 
 - [OpenWrt TR3000 256MB 设备树](https://github.com/openwrt/openwrt/blob/v25.12.6/target/linux/mediatek/dts/mt7981b-cudy-tr3000-256mb-v1.dts)
