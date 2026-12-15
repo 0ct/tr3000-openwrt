@@ -4,6 +4,7 @@ set -Eeuo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work_root="${1:-${RUNNER_TEMP:-/tmp}/tr3000-build}"
 out_dir="${2:-${repo_root}/out}"
+download_cache="${OPENWRT_DL_DIR:-${work_root}/openwrt-dl}"
 OPENWRT_RELEASE="${OPENWRT_RELEASE:-$(sed -n 's/^OPENWRT_RELEASE=//p' "${repo_root}/versions.env")}"
 ISTORE_COMMIT="$(sed -n 's/^ISTORE_COMMIT=//p' "${repo_root}/versions.env")"
 MAOFAN_COMMIT="$(sed -n 's/^MAOFAN_COMMIT=//p' "${repo_root}/versions.env")"
@@ -24,6 +25,15 @@ git clone --filter=blob:none https://github.com/huladabang/luci-theme-maofan.git
 git -C "${maofan_dir}" checkout --detach "${MAOFAN_COMMIT}"
 
 printf 'src-git istore https://github.com/linkease/istore.git^%s\n' "${ISTORE_COMMIT}" >> "${openwrt_dir}/feeds.conf.default"
+sed -i \
+	-e 's#https://git.openwrt.org/feed/packages.git#https://github.com/openwrt/packages.git#' \
+	-e 's#https://git.openwrt.org/project/luci.git#https://github.com/openwrt/luci.git#' \
+	-e 's#https://git.openwrt.org/feed/routing.git#https://github.com/openwrt/routing.git#' \
+	-e 's#https://git.openwrt.org/feed/telephony.git#https://github.com/openwrt/telephony.git#' \
+	"${openwrt_dir}/feeds.conf.default"
+mkdir -p "${download_cache}"
+rm -rf "${openwrt_dir}/dl"
+ln -s "${download_cache}" "${openwrt_dir}/dl"
 mkdir -p "${openwrt_dir}/package/maofan"
 cp -a "${maofan_dir}/packages/luci-theme-maofan" "${openwrt_dir}/package/maofan/"
 install -D -m 0755 "${repo_root}/files/etc/uci-defaults/99-tr3000-luci-defaults" \
@@ -35,7 +45,10 @@ cd "${openwrt_dir}"
 ./scripts/feeds install -d y -p istore luci-app-store
 ./scripts/feeds install -d y -p packages xz-utils
 cp "${repo_root}/config/seed.config" .config
-make defconfig
+if [[ -n "${CCACHE_DIR:-}" ]]; then
+	printf 'CONFIG_CCACHE_DIR="%s"\n' "${CCACHE_DIR}" >> .config
+fi
+CCACHE_DIR="${CCACHE_DIR:-${work_root}/ccache}" make defconfig
 make diffconfig > "${out_dir}/diffconfig"
 cp .config "${out_dir}/final.config"
 grep -E '^(CONFIG_PACKAGE_(luci|luci-app-store|luci-compat|luci-i18n-base-zh-cn|luci-theme-maofan|xz-utils)|# CONFIG_PACKAGE_(luci|luci-app-store|luci-compat|luci-i18n-base-zh-cn|luci-theme-maofan|xz-utils))' .config > "${out_dir}/package-selection.txt" || true
@@ -52,7 +65,7 @@ grep -qx 'CONFIG_LUCI_LANG_zh_Hans=y' .config || {
 	exit 1
 }
 make download -j"${DOWNLOAD_JOBS:-8}"
-make -j"${BUILD_JOBS:-$(nproc)}" V=s 2>&1 | tee "${out_dir}/build.log"
+CCACHE_DIR="${CCACHE_DIR:-${work_root}/ccache}" make -j"${BUILD_JOBS:-$(nproc)}" V=s 2>&1 | tee "${out_dir}/build.log"
 
 mapfile -t images < <(find bin/targets/mediatek/filogic -maxdepth 1 -type f -name '*cudy_tr3000-256mb-v1*sysupgrade.bin' -print)
 if [[ "${#images[@]}" -ne 1 ]]; then
