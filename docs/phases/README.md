@@ -69,8 +69,10 @@
 - 每个上游同步都记录基线 commit、同步范围、冲突和验证结果。
 - 每个镜像发布都绑定源码 commit、配置、软件包清单及 SHA256。
 
-P1-T2 当前等待实机 SSH host key 核验。此前连接时远端 key 与本机已保存值不一致，因此尚未向该主机发送登录凭据。
+P1-T2 的 SSH host key 与本机已保存值不一致，因此没有通过 SSH 发送凭据。已改用 LuCI RPC 只读采集，确认设备型号、board name、OpenWrt 版本、内核、内存和 MTD 分区表。串口启动日志仍未采集，所以该 task 保持 blocked。
 
-P4-T3 的本机前置验收已在 Kiri Ubuntu 24.04 完成。GitHub Actions 仍需对当前仓库提交执行最终远端构建和产物发布验证。
+P4-T3 已通过 Kiri Ubuntu 24.04 本地完整构建，并由 GitHub Actions 在提交 `3eaf8f4bce2483f86a8a2ceff92446086521f6ec` 上完成最终构建和发布。本机 Kiri 镜像 SHA256 为 `631555b06dd53b61e7ab77b87960369ab1ef5fa9eb82402e2bd5457d5dd9da32`。Actions run 为 [49645861943](https://github.com/0ct/tr3000-openwrt/actions/runs/49645861943)，Release 为 `nightly-v25.12.6-20261215-49645861943-1`。Release 镜像 SHA256 为 `86b4f63196185dfc80f983aa38f62148e83d8a614598e9425a6886cb1b4e4323`。两种构建宿主生成的镜像字节校验和不同，双方镜像各自通过目标、结构、设备匹配和 SHA256 检查。
 
-本机固件产物已生成并通过 tar 结构、CONTROL board、fwtool metadata、设备包清单和 SHA256 检查。设备上的 sysupgrade -T 与保留配置升级测试尚未完成，需先完成 SSH host key 核验并采集设备状态。
+Kiri 构建记录 4514 行 warning，Actions 构建记录 4532 行 warning，完整远端日志和 diagnostics 随 Release 发布。日志中没有 Node.js 20 runtime 弃用提示。GitHub `download-artifact@v7` 在 Node.js 24 下仍输出 Node `Buffer()` API 弃用提示，这是 action 依赖的运行时 warning。OpenWrt 构建 warning 主要来自上游可选包依赖扫描、工具链 configure、Ninja jobserver 和其他设备的编译代码。日志还包含若干上游 host 工具构建脚本自行标记为 `Error ... (ignored)` 的清理或可选文档步骤，以及 ncurses 生成脚本的 Broken pipe 提示。构建最终退出成功，目标镜像、CONTROL board、fwtool metadata、配置、包清单和 SHA256 均通过验证。
+
+当前 OpenWrt 官方固件设备已通过 LuCI `system.validate_firmware_image` 检查本次 Release 镜像，`fwtool_signature` 和 `fwtool_device_match` 均为 true。设备上的 `/sbin/sysupgrade --test /tmp/firmware.bin` 返回 `verifying sysupgrade tar file integrity`，HTTP 执行接口返回成功，测试镜像已从设备临时目录删除。没有执行 sysupgrade 刷写。P5 实机启动、网络和界面功能仍需安装该固件后验收，保留配置升级和恢复测试也未完成。

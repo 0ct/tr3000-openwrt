@@ -35,3 +35,17 @@ OpenWrt `v25.12.6`（commit `64900e756efa667774214f9c6b17c113222e01f7`）上游�
 - 保留 MAC 地址、无线校准数据和其他设备唯一数据。
 - 不将普通 sysupgrade 镜像与 U-Boot 布局转换镜像混用。
 - 任何升级先通过设备兼容性检查，并保存可恢复方案。
+
+## 2026-12-16 实机只读核验
+
+通过 LuCI RPC 获取设备状态，未通过 SSH host key 不一致的连接发送凭据。设备报告如下。
+
+- Model：`Cudy TR3000 256MB v1`。
+- Board name：`cudy,tr3000-256mb-v1`。
+- 系统：OpenWrt `25.12.6`，revision `r33311-981c978eff`，target `mediatek/filogic`，kernel `6.12.112`。
+- 系统报告总内存 `508645376` bytes。
+- `/proc/mtd` 显示 BL2、u-boot-env、Factory、bdinfo、FIP 和 ubi 分区，其中 ubi 大小为 `0e600000`。
+
+GitHub Actions Release 镜像 `openwrt-mediatek-filogic-cudy_tr3000-256mb-v1-squashfs-sysupgrade.bin` 已通过设备的 LuCI `system.validate_firmware_image` 校验，`fwtool_signature` 和 `fwtool_device_match` 均为 true。设备执行 `/sbin/sysupgrade --test /tmp/firmware.bin` 输出 `verifying sysupgrade tar file integrity`，接口返回 HTTP 成功。测试文件随后从 `/tmp` 删除。没有执行真实升级、重启、分区写入或 U-Boot 操作。
+
+Release 镜像 SHA256：`86b4f63196185dfc80f983aa38f62148e83d8a614598e9425a6886cb1b4e4323`。完整 Release 和构建清单见 [GitHub Release](https://github.com/0ct/tr3000-openwrt/releases/tag/nightly-v25.12.6-20261215-49645861943-1)。
