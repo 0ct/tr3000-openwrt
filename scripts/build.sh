@@ -56,6 +56,7 @@ fi
 CCACHE_DIR="${CCACHE_DIR:-${work_root}/ccache}" make defconfig
 make diffconfig > "${out_dir}/diffconfig"
 cp .config "${out_dir}/final.config"
+grep -E '^(CONFIG_PACKAGE_(luci|luci-app-store|luci-compat|luci-i18n-base-zh-cn|luci-theme-maofan|xz-utils)|# CONFIG_PACKAGE_(luci|luci-app-store|luci-compat|luci-i18n-base-zh-cn|luci-theme-maofan|xz-utils))' .config > "${out_dir}/package-selection.txt" || true
 for package in luci-app-store luci-compat luci-i18n-base-zh-cn luci-theme-maofan xz-utils; do
 	grep -qx "CONFIG_PACKAGE_${package}=y" .config || {
 		echo "Required package missing from final config: ${package}" >&2

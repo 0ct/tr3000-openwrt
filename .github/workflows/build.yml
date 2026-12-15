@@ -97,7 +97,7 @@ jobs:
           tag="nightly-${OPENWRT_RELEASE}-$(date -u +%Y%m%d)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           gh release create "${tag}" out/*.bin out/SHA256SUMS out/manifest.txt \
             out/config.buildinfo out/version.buildinfo out/feeds.buildinfo out/packages.manifest \
-            out/final.config out/diffconfig out/image-contents.txt out/image-control.txt \
+            out/final.config out/diffconfig out/image-contents.txt out/image-control.txt out/build-diagnostics.txt \
             --prerelease \
             --title "TR3000 256MB nightly ${OPENWRT_RELEASE}" \
             --notes-file out/manifest.txt
