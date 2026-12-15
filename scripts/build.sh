@@ -36,9 +36,13 @@ cd "${openwrt_dir}"
 cp "${repo_root}/config/seed.config" .config
 make defconfig
 make diffconfig > "${out_dir}/diffconfig"
+cp .config "${out_dir}/final.config"
+grep -E '^(CONFIG_PACKAGE_(luci|luci-app-store|luci-compat|luci-i18n-base-zh-cn|luci-theme-maofan)|# CONFIG_PACKAGE_(luci|luci-app-store|luci-compat|luci-i18n-base-zh-cn|luci-theme-maofan))' .config > "${out_dir}/package-selection.txt" || true
 for package in luci-app-store luci-compat luci-i18n-base-zh-cn luci-theme-maofan; do
 	grep -qx "CONFIG_PACKAGE_${package}=y" .config || {
 		echo "Required package missing from final config: ${package}" >&2
+		cat "${out_dir}/package-selection.txt" >&2
+		grep -n -A18 -B3 "PACKAGE_${package}" tmp/.config-package.in >&2 || true
 		exit 1
 	}
 done
@@ -69,7 +73,6 @@ if [[ "${#package_manifests[@]}" -ne 1 ]]; then
 	exit 1
 fi
 cp "${package_manifests[0]}" "${out_dir}/packages.manifest"
-cp .config "${out_dir}/final.config"
 
 {
 	printf 'openwrt_release=%s\n' "${OPENWRT_RELEASE}"
