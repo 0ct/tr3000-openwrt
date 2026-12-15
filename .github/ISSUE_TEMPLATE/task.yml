@@ -1,0 +1,41 @@
+name: Phase task
+description: Create one atomic, verifiable project task
+title: "[P?-T?] "
+labels: ["task"]
+body:
+  - type: input
+    id: phase
+    attributes:
+      label: Phase
+      description: Phase number and name
+      placeholder: "Phase 2 - Minimal build configuration"
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Atomic outcome
+      description: State one deliverable that can be independently verified
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: List prerequisite task IDs, or write None
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance evidence
+      description: Commands, files, logs, checks, or device behavior proving completion
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope notes
+      description: Relevant upstream source and explicit limits for this task
+    validations:
+      required: true
