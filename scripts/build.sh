@@ -47,7 +47,7 @@ for package in luci-app-store luci-compat luci-i18n-base-zh-cn luci-theme-maofan
 		exit 1
 	}
 done
-grep -qx 'CONFIG_LUCI_LANG_zh-cn=y' .config || {
+grep -qx 'CONFIG_LUCI_LANG_zh_Hans=y' .config || {
 	echo 'Simplified Chinese LuCI language selection missing from final config' >&2
 	exit 1
 }
