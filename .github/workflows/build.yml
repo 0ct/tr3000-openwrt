@@ -89,6 +89,7 @@ jobs:
       - name: Publish dated prerelease
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           OPENWRT_RELEASE: ${{ needs.build.outputs.release_tag }}
         run: |
           set -euo pipefail
