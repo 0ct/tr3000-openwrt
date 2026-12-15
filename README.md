@@ -37,6 +37,39 @@ GitHub Actions 每周日 03:17 UTC 检查 OpenWrt 官方最新稳定正式版并
 
 构建与默认界面配置位于 config/、files/、scripts/、versions.env 和 .github/workflows/。公开仓库不保存路由器密码或部署私钥。
 
+## 本机 Kiri 测试
+
+先在 Kiri Ubuntu 24.04 容器中安装 OpenWrt 构建依赖，再以普通用户构建。源码和构建树需位于 Kiri 容器自己的 Linux 文件系统，不能从 macOS bind mount 直接编译，因为 OpenWrt 要求大小写敏感文件系统。缓存目录和输出目录可挂载到工作区。
+
+```sh
+kiri run -d --name tr3000-builder \
+  -v "$PWD:/workspace" ubuntu:24.04 sleep infinity
+kiri exec tr3000-builder useradd -m -s /bin/bash builder
+kiri exec -u builder -e HOME=/home/builder tr3000-builder \
+  bash -lc 'git clone https://github.com/0ct/tr3000-openwrt.git ~/tr3000-config'
+```
+
+在 Ubuntu 容器中安装构建依赖后执行：
+
+    apt-get update
+    apt-get install -y build-essential clang cmake flex bison gawk gettext git \
+      libncurses-dev libssl-dev python3 python3-setuptools python3-pyelftools \
+      rsync swig time unzip zlib1g-dev file wget curl ccache xsltproc \
+      libelf-dev ecj fastjar libfuse-dev zstd libzstd-dev jq
+
+警告和错误摘录保存在构建产物的 build-diagnostics.txt，完整日志保存在 build.log。上游其他设备的 Device Tree 编译告警和未选中包的依赖扫描告警会保留供审阅，构建成功与否由完整编译退出状态、目标镜像检查和 SHA256 校验决定。
+
+```sh
+kiri exec -u builder -e HOME=/home/builder \
+  -e OPENWRT_RELEASE=v25.12.6 \
+  -e OPENWRT_DL_DIR=/workspace/.work/openwrt-dl \
+  -e CCACHE_DIR=/workspace/.work/ccache \
+  tr3000-builder \
+  bash -lc 'cd ~/tr3000-config && bash scripts/build.sh ~/tr3000-work /workspace/out'
+```
+
+本机验收通过后，再从 GitHub Actions 手动运行 Scheduled OpenWrt build。Actions 使用 Node.js 24 版本的 v7 artifacts/actions，缓存 OpenWrt 下载和 ccache，并完成远端复核及 prerelease 发布。
+
 ## 参考来源
 
 - [OpenWrt TR3000 256MB 设备树](https://github.com/openwrt/openwrt/blob/v25.12.6/target/linux/mediatek/dts/mt7981b-cudy-tr3000-256mb-v1.dts)

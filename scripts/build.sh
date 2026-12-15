@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+if [[ "$(id -u)" -eq 0 ]]; then
+	echo "Run the OpenWrt build as an unprivileged user." >&2
+	exit 1
+fi
+
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work_root="${1:-${RUNNER_TEMP:-/tmp}/tr3000-build}"
 out_dir="${2:-${repo_root}/out}"
@@ -51,7 +56,6 @@ fi
 CCACHE_DIR="${CCACHE_DIR:-${work_root}/ccache}" make defconfig
 make diffconfig > "${out_dir}/diffconfig"
 cp .config "${out_dir}/final.config"
-grep -E '^(CONFIG_PACKAGE_(luci|luci-app-store|luci-compat|luci-i18n-base-zh-cn|luci-theme-maofan|xz-utils)|# CONFIG_PACKAGE_(luci|luci-app-store|luci-compat|luci-i18n-base-zh-cn|luci-theme-maofan|xz-utils))' .config > "${out_dir}/package-selection.txt" || true
 for package in luci-app-store luci-compat luci-i18n-base-zh-cn luci-theme-maofan xz-utils; do
 	grep -qx "CONFIG_PACKAGE_${package}=y" .config || {
 		echo "Required package missing from final config: ${package}" >&2
@@ -66,6 +70,8 @@ grep -qx 'CONFIG_LUCI_LANG_zh_Hans=y' .config || {
 }
 make download -j"${DOWNLOAD_JOBS:-8}"
 CCACHE_DIR="${CCACHE_DIR:-${work_root}/ccache}" make -j"${BUILD_JOBS:-$(nproc)}" V=s 2>&1 | tee "${out_dir}/build.log"
+grep -i 'warning:' "${out_dir}/build.log" > "${out_dir}/build-diagnostics.txt" || true
+warning_count=$(wc -l < "${out_dir}/build-diagnostics.txt" | tr -d ' ')
 
 mapfile -t images < <(find bin/targets/mediatek/filogic -maxdepth 1 -type f -name '*cudy_tr3000-256mb-v1*sysupgrade.bin' -print)
 if [[ "${#images[@]}" -ne 1 ]]; then
@@ -100,6 +106,7 @@ cp "${package_manifests[0]}" "${out_dir}/packages.manifest"
 	printf 'target=mediatek/filogic/cudy_tr3000-256mb-v1\n'
 	printf 'device_compat=cudy,tr3000-256mb-v1\n'
 	printf 'image=%s\n' "$(basename "${image}")"
+	printf 'warning_lines=%s\n' "${warning_count}"
 	printf 'built_at_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	if [[ -n "${GITHUB_RUN_ID:-}" ]]; then
 		printf 'github_run_id=%s\n' "${GITHUB_RUN_ID}"
