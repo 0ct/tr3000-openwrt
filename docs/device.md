@@ -49,3 +49,9 @@ OpenWrt `v25.12.6`（commit `64900e756efa667774214f9c6b17c113222e01f7`）上游�
 GitHub Actions Release 镜像 `openwrt-mediatek-filogic-cudy_tr3000-256mb-v1-squashfs-sysupgrade.bin` 已通过设备的 LuCI `system.validate_firmware_image` 校验，`fwtool_signature` 和 `fwtool_device_match` 均为 true。设备执行 `/sbin/sysupgrade --test /tmp/firmware.bin` 输出 `verifying sysupgrade tar file integrity`，接口返回 HTTP 成功。测试文件随后从 `/tmp` 删除。没有执行真实升级、重启、分区写入或 U-Boot 操作。
 
 Release 镜像 SHA256：`86b4f63196185dfc80f983aa38f62148e83d8a614598e9425a6886cb1b4e4323`。完整 Release 和构建清单见 [GitHub Release](https://github.com/0ct/tr3000-openwrt/releases/tag/nightly-v25.12.6-20261215-49645861943-1)。
+
+随后已通过 LuCI `cgi-exec` 执行实际 `/sbin/sysupgrade /tmp/firmware.bin`，设备连接在升级过程中关闭并自动恢复。重启后设备仍报告目标 board、OpenWrt `25.12.6`、LAN `192.168.100.1/24`，WAN DHCP 和 IPv6 均正常，eth0 报告 2.5 Gbps 全双工，两个无线电均处于工作状态。UCI 默认语言为 `zh_cn`，默认主题路径为 `/luci-static/maofan`。
+
+升级前的配置备份、BL2、u-boot-env、Factory、bdinfo 和 FIP 分区原始副本保存在本机私有目录，并已完成大小和 SHA256 校验。官方 OpenWrt v25.12.6 同型号 sysupgrade 镜像也已保存作为回退材料。
+
+回退镜像 SHA256：`1c022e987da0c7662d639cc9ae3d728d94cdba2a63a46a054313eecc44fae33c`。该镜像在设备上同样通过 `fwtool_signature` 和 `fwtool_device_match` 检查，完成 sysupgrade 后设备启动回官方 OpenWrt v25.12.6，先前 LAN、无线及 LuCI UCI 配置仍保留。随后再次升级至本项目 Release 定制镜像，最终设备运行定制镜像。
