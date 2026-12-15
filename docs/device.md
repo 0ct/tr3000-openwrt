@@ -27,7 +27,7 @@ OpenWrt `v25.12.6`（commit `64900e756efa667774214f9c6b17c113222e01f7`）上游�
     dmesg | grep -Ei 'ubi|nand|spi|mt7981|ethernet'
     fw_printenv 2>/dev/null
 
-设备上当前使用 192.168.100.1 管理。该地址作为测试和升级时的当前网络环境记录，不写入通用构建凭据，也不据此擅自改变上游默认网络配置。
+设备管理地址、root 凭据和 SSH host key 只用于本地设备验证，不写入这个公开仓库或通用固件。实机连接前须核验 SSH host key，避免把凭据发送给未验证的主机。
 
 ## 保护项
 
