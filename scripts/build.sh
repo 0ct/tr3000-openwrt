@@ -11,6 +11,11 @@ MAOFAN_COMMIT="$(sed -n 's/^MAOFAN_COMMIT=//p' "${repo_root}/versions.env")"
 openwrt_dir="${work_root}/openwrt"
 maofan_dir="${work_root}/luci-theme-maofan"
 mkdir -p "${work_root}" "${out_dir}"
+if [[ "${out_dir}" != /* ]]; then
+	out_dir="${repo_root}/${out_dir}"
+	mkdir -p "${out_dir}"
+fi
+out_dir="$(cd "${out_dir}" && pwd)"
 rm -rf "${openwrt_dir}" "${maofan_dir}"
 
 git clone --depth 1 --branch "${OPENWRT_RELEASE}" https://github.com/openwrt/openwrt.git "${openwrt_dir}"
@@ -26,11 +31,12 @@ install -D -m 0755 "${repo_root}/files/etc/uci-defaults/99-tr3000-luci-defaults"
 
 cd "${openwrt_dir}"
 ./scripts/feeds update -a
-./scripts/feeds install -a
+./scripts/feeds install -d y -p luci luci luci-compat
+./scripts/feeds install -d y -p istore luci-app-store
 cp "${repo_root}/config/seed.config" .config
 make defconfig
 make diffconfig > "${out_dir}/diffconfig"
-for package in luci-app-store luci-i18n-store-zh-cn luci-compat luci-i18n-base-zh-cn luci-theme-maofan; do
+for package in luci-app-store luci-compat luci-i18n-base-zh-cn luci-theme-maofan; do
 	grep -qx "CONFIG_PACKAGE_${package}=y" .config || {
 		echo "Required package missing from final config: ${package}" >&2
 		exit 1
@@ -57,6 +63,12 @@ cp "${image}" "${out_dir}/"
 cp bin/targets/mediatek/filogic/config.buildinfo "${out_dir}/"
 cp bin/targets/mediatek/filogic/version.buildinfo "${out_dir}/"
 cp bin/targets/mediatek/filogic/feeds.buildinfo "${out_dir}/"
+mapfile -t package_manifests < <(find bin/targets/mediatek/filogic -maxdepth 1 -type f -name 'openwrt-*.manifest' -print)
+if [[ "${#package_manifests[@]}" -ne 1 ]]; then
+	printf 'Expected one target package manifest, found %s\n' "${#package_manifests[@]}" >&2
+	exit 1
+fi
+cp "${package_manifests[0]}" "${out_dir}/packages.manifest"
 cp .config "${out_dir}/final.config"
 
 {
