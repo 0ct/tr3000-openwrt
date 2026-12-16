@@ -57,3 +57,13 @@ Release 镜像 SHA256：`86b4f63196185dfc80f983aa38f62148e83d8a614598e9425a6886c
 回退镜像 SHA256：`1c022e987da0c7662d639cc9ae3d728d94cdba2a63a46a054313eecc44fae33c`。该镜像在设备上同样通过 `fwtool_signature` 和 `fwtool_device_match` 检查，完成 sysupgrade 后设备启动回官方 OpenWrt v25.12.6，先前 LAN、无线及 LuCI UCI 配置仍保留。随后再次升级至本项目 Release 定制镜像，最终设备运行定制镜像。
 
 修正 iStore 官方 feed 列表后的 Release 为 [nightly-v25.12.6-20261216-49790937582-1](https://github.com/0ct/tr3000-openwrt/releases/tag/nightly-v25.12.6-20261216-49790937582-1)，SHA256 为 `cb1d5b4bc91c7543c390cdf886b61ab93d3b4d1a69de82046883edfcf058565d`。该镜像再次在设备上通过固件校验并完成升级，之后实机 `apk update` 成功更新 iStore compat 与官方软件源，安装和卸载测试也通过。
+
+## 2026-12-17 恢复出厂与恢复后检查
+
+已在设备上执行 `/sbin/firstboot -r -y` 恢复出厂，随后通过 `/sbin/sysupgrade --restore-backup /tmp/backup.tar.gz` 恢复实机配置备份并重启。配置备份来自实机运行配置，保存在上文所述私有备份目录。恢复后重新通过 LuCI RPC 核验，设备仍为 `cudy,tr3000-256mb-v1`、OpenWrt `25.12.6`，LAN 为 `192.168.100.1/24`，WAN DHCP 地址位于光猫的 `192.168.1.0/24` 网段，并正常获取 IPv6 前缀。`eth0` 链路为 2500 Mbps 全双工。
+
+恢复后 LuCI UCI 为 `lang=zh_cn`、`mediaurlbase=/luci-static/maofan`。`radio0` 和 `radio1` 均处于 AP 模式，分别运行 2.4 GHz HE20 和 5 GHz HE80。AP 凭据和设备 MAC 地址不记录在公开文档中。APK 数据库中有 200 个已安装包，`luci-app-store`、`luci-compat`、`luci-i18n-base-zh-cn`、`luci-theme-maofan`、`luci-lib-taskd`、`luci-lib-xterm` 和 `taskd` 均已安装。
+
+`/proc/mtd` 显示原有 BL2、u-boot-env、Factory、bdinfo、FIP 和 ubi 分区布局。`/proc/mounts` 显示 squashfs 根文件系统只读挂载，并从 `/dev/ubi0_2` 挂载 UBIFS `rootfs_data` overlay。启动日志显示 UBI 扫描到 1840 个 good PEB、0 个 bad PEB、0 个 corrupted PEB，并正常挂载 `rootfs_data`。两个 USB host controller 均已枚举，各有一个端口，当前没有连接设备。两个无线 LED trigger、红色电源灯和白色状态灯可通过系统 LED 接口读取。
+
+恢复后检查期间，启动日志记录到一次 RTL8221B 2.5G PHY SerDes setup timeout 和 retry。当前 `eth0` 已协商至 2500 Mbps 全双工，状态接口未显示该错误持续重现。
