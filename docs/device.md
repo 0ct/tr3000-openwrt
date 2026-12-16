@@ -64,6 +64,8 @@ Release 镜像 SHA256：`86b4f63196185dfc80f983aa38f62148e83d8a614598e9425a6886c
 
 恢复后 LuCI UCI 为 `lang=zh_cn`、`mediaurlbase=/luci-static/maofan`。`radio0` 和 `radio1` 均处于 AP 模式，分别运行 2.4 GHz HE20 和 5 GHz HE80。AP 凭据和设备 MAC 地址不记录在公开文档中。APK 数据库中有 200 个已安装包，`luci-app-store`、`luci-compat`、`luci-i18n-base-zh-cn`、`luci-theme-maofan`、`luci-lib-taskd`、`luci-lib-xterm` 和 `taskd` 均已安装。
 
+恢复后再次执行 APK 索引更新，返回 code 0，成功读取 iStoreOS compat 仓库及 OpenWrt 目标和各软件源索引，共报告 10069 个可用软件包。Maofan 的 `cascade.css` 和 `mobile.css` 静态资源分别返回 HTTP 200。
+
 `/proc/mtd` 显示原有 BL2、u-boot-env、Factory、bdinfo、FIP 和 ubi 分区布局。`/proc/mounts` 显示 squashfs 根文件系统只读挂载，并从 `/dev/ubi0_2` 挂载 UBIFS `rootfs_data` overlay。启动日志显示 UBI 扫描到 1840 个 good PEB、0 个 bad PEB、0 个 corrupted PEB，并正常挂载 `rootfs_data`。两个 USB host controller 均已枚举，各有一个端口，当前没有连接设备。两个无线 LED trigger、红色电源灯和白色状态灯可通过系统 LED 接口读取。
 
 恢复后检查期间，启动日志记录到一次 RTL8221B 2.5G PHY SerDes setup timeout 和 retry。当前 `eth0` 已协商至 2500 Mbps 全双工，状态接口未显示该错误持续重现。
