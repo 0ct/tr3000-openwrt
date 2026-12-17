@@ -69,3 +69,9 @@ Release 镜像 SHA256：`86b4f63196185dfc80f983aa38f62148e83d8a614598e9425a6886c
 `/proc/mtd` 显示原有 BL2、u-boot-env、Factory、bdinfo、FIP 和 ubi 分区布局。`/proc/mounts` 显示 squashfs 根文件系统只读挂载，并从 `/dev/ubi0_2` 挂载 UBIFS `rootfs_data` overlay。启动日志显示 UBI 扫描到 1840 个 good PEB、0 个 bad PEB、0 个 corrupted PEB，并正常挂载 `rootfs_data`。两个 USB host controller 均已枚举，各有一个端口，当前没有连接设备。两个无线 LED trigger、红色电源灯和白色状态灯可通过系统 LED 接口读取。
 
 恢复后检查期间，启动日志记录到一次 RTL8221B 2.5G PHY SerDes setup timeout 和 retry。当前 `eth0` 已协商至 2500 Mbps 全双工，状态接口未显示该错误持续重现。
+
+## 2026-12-17 路由可用性复核
+
+从路由器本机执行网络检查，LAN、WAN、WAN IPv6 接口均为 up，默认 IPv4 网关为 `192.168.1.1`，`eth0` carrier 为 up 且协商到 2500 Mbps 全双工。对光猫网关的两轮 ICMP 测试均为 0% 丢包。DNS 可解析 `openwrt.org` 和 iStore 主机。路由器对公共 ICMP 地址的采样有波动，曾对 `1.1.1.1` 收到 5/5、11/12 和 4/8 个响应，对 `9.9.9.9` 收到 7/8 个响应。该结果只反映 ICMP 探测，不足以证明实际应用流量丢包；此前恢复后 APK 索引更新通过 HTTPS 成功读取 iStoreOS compat 和 OpenWrt 软件源。
+
+当前 2.4 GHz AP 有 6 个关联客户端，5 GHz AP 在该次检查时没有关联客户端。两组无线 AP 均处于 Master 模式且启用加密。管理电脑的公网路由经过本机 VPN 接口，因此没有将其公网访问结果计作经过 TR3000 的转发验收。

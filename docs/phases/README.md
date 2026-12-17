@@ -87,6 +87,6 @@ P5-T3 已完成。运行时 UCI 为 `luci.main.lang=zh_cn` 和 `luci.main.mediau
 
 P5-T2 仍在进行。恢复后已确认两个 USB host controller 均枚举出一个空端口，LED 接口可读取，UBI 扫描无坏块或损坏块，`rootfs_data` 正常挂载。实际 USB 存储读写及按键仍需接入设备和现场操作。P5-T4 已完成，已验证官方到定制固件升级并保留配置、回退至官方镜像、执行恢复出厂，以及恢复配置备份后重启并恢复 LAN、WAN、无线、中文和 Maofan 配置。
 
-P6-T1、P6-T2 和 P6-T4 已完成。OpenWrt GitHub 最新稳定正式版仍为 `v25.12.6`，本仓库固定 commit 与其对应。iStore、Maofan 和官方 feeds 已按锁定 revision 完成干净构建、包清单核验和实机启动验证。修正版固件已在上方 Release 发布。P6-T3 仍在进行，当前回归确认了恢复后的网络、无线、软件包、USB host、LED 和 UBI 状态，USB 存储读写及按键检查待现场执行。
+P6-T1、P6-T2 和 P6-T4 已完成。OpenWrt GitHub 最新稳定正式版仍为 `v25.12.6`，本仓库固定 commit 与其对应。iStore、Maofan 和官方 feeds 已按锁定 revision 完成干净构建、包清单核验和实机启动验证。修正版固件已在上方 Release 发布。P6-T3 仍在进行，当前回归确认了恢复后的网络、无线、软件包、USB host、LED 和 UBI 状态。路由器本机 DNS 和软件源 HTTPS 正常，网关 ICMP 无丢包，公共 ICMP 探测存在波动。USB 存储读写及按键检查待现场执行。
 
 运行时曾发现 OpenWrt 生成的 `distfeeds.list` 含有官方下载站不存在的 `packages/aarch64_cortex-a53/istore/packages.adb`。已在 `config/seed.config` 显式关闭 `CONFIG_FEED_istore` 的二进制 feed 输出，同时保留 iStore 源 feed、`luci-app-store` 及依赖包构建。Kiri `make defconfig` 和最终 rootfs 均确认无失效的 iStore 官方 URL，应用、主题和中文包仍被选择。修正版 Actions run 49790937582 成功并发布。修正版实机 `apk update` 返回 code 0，读取 iStoreOS compat 和官方 feeds，无错误或警告。
